@@ -22,14 +22,14 @@ Users can continue with local guest profiles without Supabase. Signing in migrat
 
 ## Windows desktop installer
 
-The Electron wrapper runs the production Next.js server locally and opens Flixy in a desktop window. To build a 64-bit Windows installer:
+The packaged Electron app opens the hosted Flixy site at `https://flixy-nine.vercel.app` (override with `FLIXY_WEB_URL` if you deploy to a different HTTPS domain). Desktop development continues to run the production Next.js server locally. To build a 64-bit Windows installer:
 
-1. No personal TMDB key is required when the server has `TMDB_READ_ACCESS_TOKEN` configured.
+1. Configure `TMDB_READ_ACCESS_TOKEN` and the Supabase public URL/anon key in the hosted Vercel project to enable automatic catalog access and cloud accounts. Never package the TMDB token.
 2. Run `npm install` in the project root.
 3. Run `npm run desktop:installer`.
 4. Find `Flixy Setup 1.0.0.exe` in `dist-desktop`.
 
-The installer command builds without embedding local TMDB credentials. The app uses the server-only token from its launch environment, or the optional local API-key override. The installer is unsigned, so Windows may show a SmartScreen warning.
+The installer command builds without embedding local TMDB credentials. The hosted app uses the server-only token configured in Vercel, or the optional local API-key override. The installer is unsigned, so Windows may show a SmartScreen warning.
 
 ## Features
 

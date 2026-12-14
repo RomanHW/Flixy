@@ -8,6 +8,7 @@ const path = require("node:path");
 let serverProcess;
 let mainWindow;
 let serverPort;
+const productionUrl = process.env.FLIXY_WEB_URL || "https://flixy-nine.vercel.app";
 
 function getServerDirectory() {
   return app.isPackaged
@@ -128,7 +129,7 @@ function waitForServer(port, child, getOutput) {
   });
 }
 
-async function createWindow(port) {
+async function createWindow(url) {
   mainWindow = new BrowserWindow({
     title: "Flixy",
     width: 1440,
@@ -147,17 +148,22 @@ async function createWindow(port) {
     mainWindow = null;
   });
 
-  await mainWindow.loadURL(`http://127.0.0.1:${port}`);
+  await mainWindow.loadURL(url);
 }
 
 async function startApplication() {
+  if (app.isPackaged) {
+    await createWindow(productionUrl);
+    return;
+  }
+
   const savedPort = getSavedPort();
   serverPort = savedPort || await reservePort();
   const launched = launchServer(serverPort);
   serverProcess = launched.child;
   await waitForServer(serverPort, launched.child, launched.getOutput);
   if (!savedPort) savePort(serverPort);
-  await createWindow(serverPort);
+  await createWindow(`http://127.0.0.1:${serverPort}`);
 }
 
 const hasSingleInstance = app.requestSingleInstanceLock();
@@ -176,8 +182,9 @@ if (!hasSingleInstance) {
   });
 
   app.on("activate", () => {
-    if (mainWindow || !serverProcess || !serverPort) return;
-    createWindow(serverPort).catch((error) => {
+    if (mainWindow || (!app.isPackaged && (!serverProcess || !serverPort))) return;
+    const url = app.isPackaged ? productionUrl : `http://127.0.0.1:${serverPort}`;
+    createWindow(url).catch((error) => {
       dialog.showErrorBox("Flixy couldn't open", error instanceof Error ? error.message : String(error));
       app.quit();
     });
