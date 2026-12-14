@@ -27,7 +27,7 @@ The packaged Electron app opens the hosted Flixy site at `https://flixy-nine.ver
 1. Configure `TMDB_READ_ACCESS_TOKEN` and the Supabase public URL/anon key in the hosted Vercel project to enable automatic catalog access and cloud accounts. Never package the TMDB token.
 2. Run `npm install` in the project root.
 3. Run `npm run desktop:installer`.
-4. Find `Flixy Setup 1.0.0.exe` in `dist-desktop`.
+4. Find `Flixy Setup 1.1.0.exe` in `dist-desktop`.
 
 The installer command builds without embedding local TMDB credentials. The hosted app uses the server-only token configured in Vercel, or the optional local API-key override. The installer is unsigned, so Windows may show a SmartScreen warning.
 
