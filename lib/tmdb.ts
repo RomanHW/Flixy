@@ -40,7 +40,30 @@ export interface TmdbResponse<T> {
   total_results: number;
 }
 
-const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
+const TMDB_KEY_STORAGE = "flixy-tmdb-api-key";
+const buildTimeApiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim() || "";
+
+export function getTmdbApiKey(): string {
+  if (typeof window !== "undefined") {
+    const storedKey = window.localStorage.getItem(TMDB_KEY_STORAGE)?.trim();
+    if (storedKey) return storedKey;
+  }
+  return buildTimeApiKey;
+}
+
+export function hasStoredTmdbApiKey(): boolean {
+  return typeof window !== "undefined" && Boolean(window.localStorage.getItem(TMDB_KEY_STORAGE)?.trim());
+}
+
+export function saveTmdbApiKey(value: string): void {
+  const key = value.trim();
+  if (!key) throw new Error("Enter a TMDB API key.");
+  window.localStorage.setItem(TMDB_KEY_STORAGE, key);
+}
+
+export function clearTmdbApiKey(): void {
+  window.localStorage.removeItem(TMDB_KEY_STORAGE);
+}
 
 export function imageUrl(path: string | null | undefined, size = "w500"): string | null {
   return path ? `${TMDB_IMAGE}/${size}${path}` : null;
@@ -56,8 +79,9 @@ export function mediaYear(media: Media): string {
 }
 
 async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+  const apiKey = getTmdbApiKey();
   if (!apiKey) {
-    throw new Error("Add NEXT_PUBLIC_TMDB_API_KEY to .env.local to load the catalog.");
+    throw new Error("Add a TMDB API key in Flixy settings to load the catalog.");
   }
   const query = new URLSearchParams({ api_key: apiKey, language: "en-US", ...params });
   const response = await fetch(`${API_BASE}${path}?${query.toString()}`);

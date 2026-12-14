@@ -10,7 +10,18 @@ A dark, responsive movie, TV and anime discovery catalog built with Next.js, Typ
 4. Optionally add one or more comma-separated self-hosted stream URL templates to `NEXT_PUBLIC_STREAM_URLS`. HLS `.m3u8` and browser-playable video URLs are supported. The `{id}`, `{season}`, and `{episode}` placeholders are replaced for the selected title/episode. Your stream host must allow playback from this app's origin.
 5. Run `npm install`, then `npm run dev`, and open `http://localhost:3000`.
 
-The app falls back to the official YouTube trailer when no custom stream URL is configured. The API key uses the `NEXT_PUBLIC_` prefix as requested, so it is included in client-side requests; use a restricted TMDB key.
+The app falls back to the official YouTube trailer when no custom stream URL is configured. A TMDB key can be configured in `.env.local` for web builds or entered in Flixy settings at runtime. TMDB keys are public client credentials; use a restricted key.
+
+## Windows desktop installer
+
+The Electron wrapper runs the production Next.js server locally and opens Flixy in a desktop window. To build a 64-bit Windows installer:
+
+1. No `.env.local` TMDB key is required; you will enter a key in Flixy settings after installing.
+2. Run `npm install` in the project root.
+3. Run `npm run desktop:installer`.
+4. Find `Flixy Setup 1.0.0.exe` in `dist-desktop`.
+
+The installer command installs its isolated Electron packaging dependency automatically and builds without embedding a local TMDB key; enter a key in Flixy settings after installing. The installer is unsigned, so Windows may show a SmartScreen warning. User profiles and the TMDB key remain on the device.
 
 ## Features
 

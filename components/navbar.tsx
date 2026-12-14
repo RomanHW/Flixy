@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Clapperboard, Crown, Film, LoaderCircle, Radio, Search, Tv, UserRound, Users, X } from "lucide-react";
+import { Bookmark, Clapperboard, Crown, Film, KeyRound, LoaderCircle, Radio, Search, Tv, UserRound, Users, X } from "lucide-react";
 import { useAppStore } from "@/components/app-providers";
 import { imageUrl, mediaTitle, mediaYear, searchMulti, type Media } from "@/lib/tmdb";
 
@@ -17,7 +17,7 @@ const links = [
 
 export function Navbar() {
   const router = useRouter();
-  const { activeProfile, openProfileSwitcher } = useAppStore();
+  const { activeProfile, openProfileSwitcher, openTmdbSettings } = useAppStore();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Media[]>([]);
   const [searching, setSearching] = useState(false);
@@ -169,6 +169,7 @@ export function Navbar() {
             </div>
             <button onClick={() => { setProfileMenuOpen(false); openProfileSwitcher("profiles"); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><Users size={15} /> Switch profile</button>
             <button onClick={() => { setProfileMenuOpen(false); openProfileSwitcher("manage"); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><Crown size={15} /> Manage profiles</button>
+            <button onClick={() => { setProfileMenuOpen(false); openTmdbSettings(); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><KeyRound size={15} /> TMDB API key</button>
           </div>}
         </div>
       </div>

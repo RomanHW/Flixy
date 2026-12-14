@@ -1,0 +1,53 @@
+{
+  "name": "flixy-desktop",
+  "version": "1.0.0",
+  "description": "Flixy desktop application",
+  "author": "RomanHW",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RomanHW/Flixy.git"
+  },
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "^45.7.0"
+  },
+  "build": {
+    "appId": "com.romanhw.flixy",
+    "productName": "Flixy",
+    "directories": {
+      "output": "../dist-desktop"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../.next/desktop-runtime",
+        "to": "server",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "../.next/flixy.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Flixy",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

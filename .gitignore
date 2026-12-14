@@ -3,6 +3,7 @@ node_modules/
 out/
 *.tsbuildinfo
 .impeccable/hook.cache.json
+dist-desktop/
 .env
 .env.*
 !.env.example

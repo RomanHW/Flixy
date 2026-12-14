@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Media, MediaType } from "@/lib/tmdb";
+import { TmdbKeyDialog } from "@/components/tmdb-key-dialog";
 
 export interface SavedMedia {
   id: number;
@@ -36,6 +37,7 @@ interface AppContextValue {
   hydrated: boolean;
   profileDialogOpen: boolean;
   profileDialogMode: "profiles" | "manage";
+  openTmdbSettings: () => void;
   watchlist: SavedMedia[];
   continueWatching: SavedMedia[];
   autoNext: boolean;
@@ -114,6 +116,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [profileDialogMode, setProfileDialogMode] = useState<"profiles" | "manage">("profiles");
+  const [tmdbSettingsOpen, setTmdbSettingsOpen] = useState(false);
   const [watchlist, setWatchlist] = useState<SavedMedia[]>([]);
   const [continueWatching, setContinueWatching] = useState<SavedMedia[]>([]);
   const [autoNext, setAutoNext] = useState(false);
@@ -189,6 +192,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const closeProfileSwitcher = useCallback(() => {
     if (activeProfileId) setProfileDialogOpen(false);
   }, [activeProfileId]);
+  const openTmdbSettings = useCallback(() => setTmdbSettingsOpen(true), []);
+  const closeTmdbSettings = useCallback(() => setTmdbSettingsOpen(false), []);
 
   const createProfile = useCallback(async (name: string, avatar: number, pin?: string) => {
     if (profiles.length >= 5) throw new Error("You can create up to five profiles.");
@@ -269,16 +274,21 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    profiles, activeProfile, hydrated, profileDialogOpen, profileDialogMode, watchlist, continueWatching, autoNext,
+    profiles, activeProfile, hydrated, profileDialogOpen, profileDialogMode, openTmdbSettings, watchlist, continueWatching, autoNext,
     openProfileSwitcher, closeProfileSwitcher, createProfile, selectProfile, updateProfile, clearProfilePin, deleteProfile,
     isSaved, toggleWatchlist, saveProgress, setAutoNext,
   }), [
-    profiles, activeProfile, hydrated, profileDialogOpen, profileDialogMode, watchlist, continueWatching, autoNext,
+    profiles, activeProfile, hydrated, profileDialogOpen, profileDialogMode, openTmdbSettings, watchlist, continueWatching, autoNext,
     openProfileSwitcher, closeProfileSwitcher, createProfile, selectProfile, updateProfile, clearProfilePin, deleteProfile,
     isSaved, toggleWatchlist, saveProgress,
   ]);
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+      <TmdbKeyDialog open={tmdbSettingsOpen} onClose={closeTmdbSettings} />
+    </AppContext.Provider>
+  );
 }
 
 export function useAppStore() {
