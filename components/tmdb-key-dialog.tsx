@@ -53,16 +53,16 @@ export function TmdbKeyDialog({ open, onClose }: { open: boolean; onClose: () =>
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/15 text-violet-200"><KeyRound size={18} /></span>
-            <h2 id="tmdb-key-title" className="mt-4 text-xl font-bold text-white">Connect TMDB</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">Enter your TMDB API key to load movie and series details.</p>
+            <h2 id="tmdb-key-title" className="mt-4 text-xl font-bold text-white">TMDB API key override</h2>
+            <p className="mt-1 text-sm leading-6 text-zinc-400">A configured server loads the catalog automatically. Add a personal API key only if your server has no TMDB token or you want to override it.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-white/[.06] hover:text-white"><X size={17} /></button>
         </div>
-        <label htmlFor="tmdb-api-key" className="mb-2 block text-xs font-medium text-zinc-300">API key</label>
+        <label htmlFor="tmdb-api-key" className="mb-2 block text-xs font-medium text-zinc-300">Optional API key</label>
         <input id="tmdb-api-key" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false}
           value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Paste your TMDB API key"
           className="h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-violet-400/50" />
-        <p className="mt-2 text-xs leading-5 text-zinc-500">Saved only in this app on this device. TMDB receives it with catalog requests.</p>
+        <p className="mt-2 text-xs leading-5 text-zinc-500">Saved only in this app on this device. It is sent through the same-origin proxy and never replaces the server token unless you choose to use it.</p>
         {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
         <div className="mt-5 flex flex-wrap-reverse items-center justify-between gap-3">
           {hasSavedKey

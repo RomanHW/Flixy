@@ -1,5 +1,4 @@
 export const TMDB_IMAGE = "https://image.tmdb.org/t/p";
-const API_BASE = "https://api.themoviedb.org/3";
 
 export type MediaType = "movie" | "tv";
 
@@ -80,12 +79,13 @@ export function mediaYear(media: Media): string {
 
 async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const apiKey = getTmdbApiKey();
-  if (!apiKey) {
-    throw new Error("Add a TMDB API key in Flixy settings to load the catalog.");
-  }
-  const query = new URLSearchParams({ api_key: apiKey, language: "en-US", ...params });
-  const response = await fetch(`${API_BASE}${path}?${query.toString()}`);
+  const query = new URLSearchParams({ language: "en-US", ...params });
+  const response = await fetch(`/api/tmdb${path}?${query.toString()}`, {
+    headers: apiKey ? { "x-tmdb-api-key": apiKey } : undefined,
+  });
   if (!response.ok) {
+    const result = await response.json().catch(() => null) as { status_message?: string } | null;
+    if (result?.status_message) throw new Error(result.status_message);
     throw new Error(`TMDB request failed (${response.status}). Please try again.`);
   }
   return response.json() as Promise<T>;

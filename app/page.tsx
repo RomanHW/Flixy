@@ -53,7 +53,7 @@ export default function HomePage() {
       {continueWatching.length > 0 && <section className="mb-10 px-5 md:px-10">
         <div className="mb-4"><p className="mb-1 text-[10px] font-bold uppercase tracking-[.25em] text-violet-300">Pick up where you left off</p><h2 className="text-xl font-bold md:text-2xl">Continue watching</h2></div>
         <div className="flex gap-4 overflow-x-auto pb-2">
-          {continueWatching.map((item) => <PosterCard key={`${item.type}-${item.id}`} media={item} type={item.type} progress={item.progress} />)}
+          {continueWatching.map((item) => <PosterCard key={`${item.type}-${item.id}`} media={item} type={item.type} progress={item.progress} resume={item} />)}
         </div>
       </section>}
       <MediaRow title="Top 10 Today" items={data.top} ranked />

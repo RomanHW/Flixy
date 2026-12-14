@@ -7,6 +7,7 @@ import { Maximize, Moon, Play, Radio, SkipForward } from "lucide-react";
 import type { Media, MediaType } from "@/lib/tmdb";
 import { useAppStore } from "@/components/app-providers";
 import { useWatchParty } from "@/components/watch-party";
+import { useWatchProgress } from "@/hooks/use-watch-progress";
 
 interface PlayerSource {
   label: string;
@@ -61,7 +62,7 @@ function loadYouTubeApi() {
   return window.__flixyYouTubeApiPromise;
 }
 
-export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, season = 1, episode, onEpisodeChange, onNextEpisode }: {
+export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, season = 1, episode, onEpisodeChange, onNextEpisode, resumeSeconds = 0 }: {
   media: Media;
   type: MediaType;
   trailerKey?: string;
@@ -71,6 +72,7 @@ export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, s
   episode?: number | null;
   onEpisodeChange?: (season: number, episode: number | null) => void;
   onNextEpisode?: () => boolean;
+  resumeSeconds?: number;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const youtubeContainerRef = useRef<HTMLDivElement>(null);
@@ -78,9 +80,10 @@ export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, s
   const [selected, setSelected] = useState(0);
   const [streamError, setStreamError] = useState("");
   const [youtubeReady, setYoutubeReady] = useState(false);
-  const lastProgressSave = useRef(0);
+  const resumeApplied = useRef(false);
   const autoplayNextRef = useRef(false);
-  const { saveProgress, autoNext, setAutoNext } = useAppStore();
+  const { autoNext, setAutoNext } = useAppStore();
+  const { onTimeUpdate, flush: flushProgress } = useWatchProgress(media, type, season, episode, videoRef);
   const party = useWatchParty();
   const sources = useMemo<PlayerSource[]>(() => {
     const streamUrls = (process.env.NEXT_PUBLIC_STREAM_URLS || "").split(",").map((url) => url.trim()).filter(Boolean);
@@ -97,6 +100,10 @@ export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, s
     ];
   }, [episode, media.id, season, trailerKey, type]);
   const current = sources[selected];
+
+  useEffect(() => {
+    resumeApplied.current = false;
+  }, [media.id, resumeSeconds]);
 
   useEffect(() => {
     if (type !== "tv" || episode === null || episode === undefined) return;
@@ -209,22 +216,19 @@ export function WatchPlayer({ media, type, trailerKey, cinema, onCinemaChange, s
     });
   }
 
-  const updateProgress = () => {
-    const video = videoRef.current;
-    const now = Date.now();
-    if (video && video.duration && Number.isFinite(video.duration) && now - lastProgressSave.current >= 5000) {
-      lastProgressSave.current = now;
-      saveProgress(media, type, Math.round((video.currentTime / video.duration) * 100));
-    }
-  };
-
   return (
     <div className={`overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl shadow-black/50 ${cinema ? "ring-1 ring-violet-400/20" : ""}`}>
       <div className="relative aspect-video bg-[#050506]">
         {current?.kind === "trailer" ? <div ref={youtubeContainerRef} className="absolute inset-0 h-full w-full" aria-label="Official trailer player" />
-          : current?.kind === "stream" ? <video ref={videoRef} controls playsInline onTimeUpdate={updateProgress}
+          : current?.kind === "stream" ? <video ref={videoRef} controls playsInline onTimeUpdate={onTimeUpdate}
+            onLoadedMetadata={(event) => {
+              if (resumeSeconds > 0 && !resumeApplied.current) {
+                event.currentTarget.currentTime = resumeSeconds;
+                resumeApplied.current = true;
+              }
+            }}
             onPlay={() => party.sendCommand({ action: "play", time: videoRef.current?.currentTime || 0, source: selected })}
-            onPause={() => party.sendCommand({ action: "pause", time: videoRef.current?.currentTime || 0, source: selected })}
+            onPause={() => { flushProgress(); party.sendCommand({ action: "pause", time: videoRef.current?.currentTime || 0, source: selected }); }}
             onSeeked={() => party.sendCommand({ action: "seek", time: videoRef.current?.currentTime || 0, source: selected })}
             onEnded={() => {
               if (autoNext && type === "tv" && onNextEpisode?.()) autoplayNextRef.current = true;

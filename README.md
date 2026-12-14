@@ -6,29 +6,38 @@ A dark, responsive movie, TV and anime discovery catalog built with Next.js, Typ
 
 1. Install Node.js 20 or newer.
 2. Copy `.env.example` to `.env.local`.
-3. Create a TMDB API key at [the TMDB developer portal](https://www.themoviedb.org/settings/api) and set `NEXT_PUBLIC_TMDB_API_KEY` in `.env.local`.
+3. Set `TMDB_READ_ACCESS_TOKEN` on the Next.js server for automatic catalog access. It is a server-only secret; never rename it with a `NEXT_PUBLIC_` prefix. A personal `NEXT_PUBLIC_TMDB_API_KEY` or a key entered in Settings is optional.
 4. Optionally add one or more comma-separated self-hosted stream URL templates to `NEXT_PUBLIC_STREAM_URLS`. HLS `.m3u8` and browser-playable video URLs are supported. The `{id}`, `{season}`, and `{episode}` placeholders are replaced for the selected title/episode. Your stream host must allow playback from this app's origin.
 5. Run `npm install`, then `npm run dev`, and open `http://localhost:3000`.
 
-The app falls back to the official YouTube trailer when no custom stream URL is configured. A TMDB key can be configured in `.env.local` for web builds or entered in Flixy settings at runtime. TMDB keys are public client credentials; use a restricted key.
+All browser TMDB requests use the same-origin `/api/tmdb/[...path]` proxy. The server attaches the Bearer token and caches GET responses for one hour. The PWA inherits this configuration from its web host. A desktop build does not embed the server token; to use the proxy in a desktop install, configure the server environment that launches it or use the optional local API-key override. A desktop installer cannot safely include a shared private token.
+
+### Cloud accounts and sync
+
+1. Create a Supabase project and configure Email auth and its allowed redirect URLs for your app origin.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` or the deployment environment. Do not use a service-role key in the app.
+3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. It creates the profile/watchlist/progress tables, enables RLS, and creates the public-read `avatars` bucket with owner-only upload policies.
+
+Users can continue with local guest profiles without Supabase. Signing in migrates local profile data and syncs watchlists and episode-level progress to the account. Avatar uploads require a signed-in user and are resized to 256 × 256 before upload.
 
 ## Windows desktop installer
 
 The Electron wrapper runs the production Next.js server locally and opens Flixy in a desktop window. To build a 64-bit Windows installer:
 
-1. No `.env.local` TMDB key is required; you will enter a key in Flixy settings after installing.
+1. No personal TMDB key is required when the server has `TMDB_READ_ACCESS_TOKEN` configured.
 2. Run `npm install` in the project root.
 3. Run `npm run desktop:installer`.
 4. Find `Flixy Setup 1.0.0.exe` in `dist-desktop`.
 
-The installer command installs its isolated Electron packaging dependency automatically and builds without embedding a local TMDB key; enter a key in Flixy settings after installing. The installer is unsigned, so Windows may show a SmartScreen warning. User profiles and the TMDB key remain on the device.
+The installer command builds without embedding local TMDB credentials. The app uses the server-only token from its launch environment, or the optional local API-key override. The installer is unsigned, so Windows may show a SmartScreen warning.
 
 ## Features
 
 - Home spotlight, trending/popular/top-rated rows, and a daily top-ten layout.
 - Live TMDB multi-search and filterable movie, TV and anime catalog.
 - Title pages with cast, recommendations, season/episode metadata, YouTube trailers, and optional HLS playback.
-- Up to five local profiles with preset avatars, optional four-digit PINs, and profile-scoped watchlists, viewing progress and Auto-next preferences. PINs are salted and hashed with Web Crypto; profile data stays in this browser.
+- Up to five guest or cloud profiles with preset or uploaded avatars, optional four-digit PINs, and profile-scoped watchlists, viewing progress and Auto-next preferences. PINs are salted and hashed with Web Crypto.
+- Optional Supabase email/password accounts, password reset, avatar storage, and cross-device watchlist and episode progress sync.
 - Peer-to-peer Watch Parties with shareable six-character room codes, playback synchronization, live chat, participant names and emoji reactions. PeerJS uses its public signaling service by default; media playback is not relayed through it.
 - PWA manifest, installable app icon and an offline shell fallback.
 

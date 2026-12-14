@@ -15,9 +15,12 @@ const avatars = [
 
 type View = "profiles" | "manage" | "create" | "unlock" | "edit" | "reset";
 
-function Avatar({ profile, size = "h-16 w-16" }: { profile: Pick<UserProfile, "avatar">; size?: string }) {
+function Avatar({ profile, size = "h-16 w-16" }: { profile: Pick<UserProfile, "avatar" | "avatarUrl">; size?: string }) {
   const preset = avatars[profile.avatar] || avatars[0];
-  return <span className={`${size} grid shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${preset.gradient} text-2xl font-semibold text-white shadow-lg`}>{preset.icon}</span>;
+  return <span className={`${size} ${profile.avatarUrl ? "bg-cover bg-center" : `grid place-items-center bg-gradient-to-br ${preset.gradient} text-2xl font-semibold text-white`} grid shrink-0 rounded-2xl shadow-lg`}
+    style={profile.avatarUrl ? { backgroundImage: `url("${profile.avatarUrl}")` } : undefined}>
+    {!profile.avatarUrl && preset.icon}
+  </span>;
 }
 
 export function ProfileGate() {
@@ -146,7 +149,7 @@ export function ProfileGate() {
               {view === "unlock" ? `Welcome back, ${selected?.name}` : view === "create" ? "Create a profile" : view === "edit" ? "Edit profile" : view === "reset" ? "Reset profile PIN?" : view === "manage" ? "Manage profiles" : "Who’s watching?"}
             </h1>
             <p className="mt-2 text-sm text-zinc-400">
-              {view === "unlock" ? "Enter the four-digit PIN to open this profile." : view === "reset" ? "Resetting removes this local lock without recovering the old PIN." : "Your watchlist and viewing progress stay separate on this device."}
+              {view === "unlock" ? "Enter the four-digit PIN to open this profile." : view === "reset" ? "Resetting removes this local lock without recovering the old PIN." : "Profiles keep separate watchlists and viewing progress."}
             </p>
           </div>
 

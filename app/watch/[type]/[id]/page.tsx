@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, Clock3, Play, Star, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Clock3, Play, Star, Users } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 import { MediaRow } from "@/components/media-row";
 import { WatchPlayer } from "@/components/watch-player";
 import { WatchPartyProvider, WatchPartyStage } from "@/components/watch-party";
+import { useAppStore } from "@/components/app-providers";
 import { imageUrl, mediaTitle, mediaYear, getDetails, getRecommendations, getSeason, type Media, type MediaDetails, type MediaType } from "@/lib/tmdb";
 
 interface Episode {
@@ -29,8 +30,10 @@ export default function WatchPage() {
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState<number | null>(null);
   const [cinema, setCinema] = useState(false);
+  const [resumeSeconds, setResumeSeconds] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const { progressEntries } = useAppStore();
 
   useEffect(() => {
     let active = true;
@@ -40,7 +43,13 @@ export default function WatchPage() {
         setDetails(media);
         setRecommendations(related.results);
         const firstSeason = media.seasons?.find((item) => item.season_number > 0)?.season_number || 1;
-        setSeason(firstSeason);
+        const search = new URLSearchParams(window.location.search);
+        const requestedSeason = Number(search.get("season"));
+        const requestedEpisode = Number(search.get("episode"));
+        const resumeTime = Number(search.get("t"));
+        setSeason(Number.isInteger(requestedSeason) && requestedSeason > 0 ? requestedSeason : firstSeason);
+        setEpisode(Number.isInteger(requestedEpisode) && requestedEpisode > 0 ? requestedEpisode : null);
+        setResumeSeconds(Number.isFinite(resumeTime) && resumeTime > 0 ? resumeTime : 0);
       })
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Could not load this title."); })
       .finally(() => { if (active) setLoading(false); });
@@ -51,7 +60,6 @@ export default function WatchPage() {
     if (type !== "tv" || !details) return;
     getSeason(details.id, season).then((response) => {
       setEpisodes(response.episodes);
-      setEpisode(null);
     }).catch((cause: unknown) => {
       console.error("Could not load season episodes.", cause);
       setEpisodes([]);
@@ -63,6 +71,7 @@ export default function WatchPage() {
   const cast = details?.credits?.cast.slice(0, 8) || [];
   const activeEpisode = episodes.find((item) => item.episode_number === episode);
   const setEpisodeFromParty = useCallback((nextSeason: number, nextEpisode: number | null) => {
+    setResumeSeconds(0);
     setSeason(nextSeason);
     setEpisode(nextEpisode);
   }, []);
@@ -78,10 +87,11 @@ export default function WatchPage() {
         <WatchPartyProvider mediaId={details.id} mediaType={type}>
           <WatchPartyStage>
             <WatchPlayer media={details} type={type} trailerKey={trailerKey} cinema={cinema} onCinemaChange={setCinema}
-              season={season} episode={episode} onEpisodeChange={setEpisodeFromParty} onNextEpisode={() => {
+              season={season} episode={episode} resumeSeconds={resumeSeconds} onEpisodeChange={setEpisodeFromParty} onNextEpisode={() => {
                 const currentIndex = episodes.findIndex((item) => item.episode_number === episode);
                 const nextEpisode = episodes[currentIndex + 1];
                 if (!nextEpisode) return false;
+                setResumeSeconds(0);
                 setEpisode(nextEpisode.episode_number);
                 return true;
               }} />
@@ -107,22 +117,28 @@ export default function WatchPage() {
             {type === "tv" && <section className="mt-9">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-bold text-white">Episodes</h2>
-                <select value={season} onChange={(event) => setSeason(Number(event.target.value))} aria-label="Select season" className="rounded-lg border border-white/10 bg-[#111318] px-3 py-2 text-sm text-zinc-200 outline-none">
+                <select value={season} onChange={(event) => { setResumeSeconds(0); setEpisode(null); setSeason(Number(event.target.value)); }} aria-label="Select season" className="rounded-lg border border-white/10 bg-[#111318] px-3 py-2 text-sm text-zinc-200 outline-none">
                   {details.seasons?.filter((item) => item.season_number > 0).map((item) => <option key={item.id} value={item.season_number}>{item.name}</option>)}
                 </select>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                {episodes.map((item) => <button key={item.id} onClick={() => setEpisode(item.episode_number)}
+                {episodes.map((item) => {
+                  const saved = progressEntries.find((entry) => entry.id === details.id && entry.type === "tv"
+                    && entry.seasonNumber === season && entry.episodeNumber === item.episode_number);
+                  return <button key={item.id} onClick={() => { setResumeSeconds(0); setEpisode(item.episode_number); }}
                   className={`flex gap-3 rounded-xl border p-3 text-left transition ${episode === item.episode_number ? "border-violet-400/50 bg-violet-500/[.08]" : "border-white/[.08] bg-white/[.025] hover:bg-white/[.05]"}`}>
                   <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-zinc-900">
                     {imageUrl(item.still_path, "w300") && <Image src={imageUrl(item.still_path, "w300")!} alt="" fill sizes="112px" className="object-cover" />}
                     <span className="absolute inset-0 grid place-items-center bg-black/20"><Play size={16} fill="currentColor" /></span>
+                    {saved && <span className="absolute bottom-0 left-0 right-0 h-1 bg-white/20"><span className="block h-full bg-violet-400" style={{ width: `${saved.completed ? 100 : saved.progress || 0}%` }} /></span>}
+                    {saved?.completed && <CheckCircle2 size={17} className="absolute right-1.5 top-1.5 text-emerald-300 drop-shadow" aria-label="Watched" />}
                   </div>
                   <div className="min-w-0"><span className="text-[10px] font-semibold uppercase tracking-wider text-violet-300">Episode {item.episode_number}{item.runtime ? ` · ${item.runtime} min` : ""}</span>
                     <h3 className="mt-1 truncate text-sm font-semibold text-white">{item.name}</h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-500">{item.overview}</p>
                   </div>
-                </button>)}
+                </button>;
+                })}
               </div>
               {activeEpisode && <p className="mt-3 text-xs text-zinc-500">Selected: Season {season}, Episode {activeEpisode.episode_number} · Trailer playback remains available above.</p>}
             </section>}

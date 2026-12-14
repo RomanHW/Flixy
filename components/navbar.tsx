@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Clapperboard, Crown, Film, KeyRound, LoaderCircle, Radio, Search, Tv, UserRound, Users, X } from "lucide-react";
+import { Bookmark, Clapperboard, Crown, Film, KeyRound, LoaderCircle, LogIn, Radio, Search, Tv, UserRound, Users, X } from "lucide-react";
 import { useAppStore } from "@/components/app-providers";
 import { imageUrl, mediaTitle, mediaYear, searchMulti, type Media } from "@/lib/tmdb";
 
@@ -17,7 +17,7 @@ const links = [
 
 export function Navbar() {
   const router = useRouter();
-  const { activeProfile, openProfileSwitcher, openTmdbSettings } = useAppStore();
+  const { activeProfile, user, openAuthDialog, openProfileSwitcher, openTmdbSettings } = useAppStore();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Media[]>([]);
   const [searching, setSearching] = useState(false);
@@ -91,7 +91,7 @@ export function Navbar() {
       const connection = peer.connect(`flixy-${code}`, { reliable: true });
       connection.on("open", () => connection.send({
         type: "join",
-        member: { name: activeProfile?.name || "Guest", avatar: activeProfile?.avatar || 0, host: false },
+        member: { name: activeProfile?.name || "Guest", avatar: activeProfile?.avatar || 0, avatarUrl: activeProfile?.avatarUrl, host: false },
       }));
       connection.on("data", (message: unknown) => {
         if (!message || typeof message !== "object" || !("type" in message) || message.type !== "room-state") return;
@@ -159,17 +159,21 @@ export function Navbar() {
         <div ref={profileRef} className="relative ml-1 shrink-0">
           <button onClick={() => setProfileMenuOpen((current) => !current)} aria-label={activeProfile ? `Profile: ${activeProfile.name}` : "Choose profile"}
             className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl border border-white/10 bg-white/[.04] text-white transition hover:border-violet-300/30 hover:bg-white/[.08]">
-            {activeProfile ? <span className={`grid h-full w-full place-items-center bg-gradient-to-br ${["from-violet-500 to-indigo-700", "from-blue-500 to-cyan-700", "from-rose-500 to-pink-700", "from-amber-400 to-orange-700", "from-emerald-400 to-teal-700"][activeProfile.avatar] || "from-violet-500 to-indigo-700"} text-base`}>
-              {["✦", "☾", "✿", "◆", "✧"][activeProfile.avatar] || "✦"}</span> : <UserRound size={17} />}
+            {activeProfile ? activeProfile.avatarUrl
+              ? <span className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url("${activeProfile.avatarUrl}")` }} />
+              : <span className={`grid h-full w-full place-items-center bg-gradient-to-br ${["from-violet-500 to-indigo-700", "from-blue-500 to-cyan-700", "from-rose-500 to-pink-700", "from-amber-400 to-orange-700", "from-emerald-400 to-teal-700"][activeProfile.avatar] || "from-violet-500 to-indigo-700"} text-base`}>
+                {["✦", "☾", "✿", "◆", "✧"][activeProfile.avatar] || "✦"}</span> : <UserRound size={17} />}
           </button>
           {profileMenuOpen && <div className="glass absolute right-0 top-12 w-56 overflow-hidden rounded-2xl p-2 shadow-2xl">
             <div className="flex items-center gap-2.5 px-2 py-2.5">
-              <UserRound size={15} className="text-violet-200" />
-              <span className="min-w-0 truncate text-xs font-semibold text-white">{activeProfile?.name || "Choose a profile"}</span>
+              <UserRound size={15} className="shrink-0 text-violet-200" />
+              <span className="min-w-0"><span className="block truncate text-xs font-semibold text-white">{activeProfile?.name || "Choose a profile"}</span>
+                <span className="block truncate text-[10px] text-zinc-500">{user?.email || "Local guest profile"}</span></span>
             </div>
             <button onClick={() => { setProfileMenuOpen(false); openProfileSwitcher("profiles"); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><Users size={15} /> Switch profile</button>
             <button onClick={() => { setProfileMenuOpen(false); openProfileSwitcher("manage"); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><Crown size={15} /> Manage profiles</button>
-            <button onClick={() => { setProfileMenuOpen(false); openTmdbSettings(); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><KeyRound size={15} /> TMDB API key</button>
+            <button onClick={() => { setProfileMenuOpen(false); openAuthDialog(); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><LogIn size={15} /> {user ? "Account & profile" : "Sign in / sync"}</button>
+            <button onClick={() => { setProfileMenuOpen(false); openTmdbSettings(); }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-xs text-zinc-300 transition hover:bg-white/[.06] hover:text-white"><KeyRound size={15} /> TMDB key override</button>
           </div>}
         </div>
       </div>

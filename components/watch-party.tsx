@@ -10,6 +10,7 @@ export interface PartyMember {
   id: string;
   name: string;
   avatar: number;
+  avatarUrl?: string;
   host?: boolean;
 }
 
@@ -19,6 +20,7 @@ export interface PartyActivity {
   text: string;
   name: string;
   avatar: number;
+  avatarUrl?: string;
   createdAt: number;
 }
 
@@ -93,6 +95,7 @@ export function WatchPartyProvider({ children, mediaId, mediaType }: {
   const currentMember = useCallback((host = false): Omit<PartyMember, "id"> => ({
     name: activeProfile?.name || "Guest",
     avatar: activeProfile?.avatar || 0,
+    avatarUrl: activeProfile?.avatarUrl,
     host,
   }), [activeProfile]);
 
@@ -298,6 +301,7 @@ export function WatchPartyProvider({ children, mediaId, mediaType }: {
       text,
       name: activeProfile?.name || "Guest",
       avatar: activeProfile?.avatar || 0,
+      avatarUrl: activeProfile?.avatarUrl,
       createdAt: Date.now(),
     };
     if (isHost) finishActivity(item);
@@ -341,7 +345,10 @@ const avatarIcons = ["✦", "☾", "✿", "◆", "✧"];
 
 function MemberAvatar({ member }: { member: PartyMember | PartyActivity }) {
   const index = member.avatar % avatarGradients.length;
-  return <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${avatarGradients[index]} text-xs text-white`}>{avatarIcons[index]}</span>;
+  return <span className={`grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full ${member.avatarUrl ? "bg-cover bg-center" : `bg-gradient-to-br ${avatarGradients[index]}`} text-xs text-white`}
+    style={member.avatarUrl ? { backgroundImage: `url("${member.avatarUrl}")` } : undefined}>
+    {!member.avatarUrl && avatarIcons[index]}
+  </span>;
 }
 
 export function WatchPartyPanel() {
